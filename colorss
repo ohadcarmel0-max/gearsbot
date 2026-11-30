@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+
+# Import the necessary libraries
+import time
+import math
+from ev3dev2.motor import *
+from ev3dev2.sound import Sound
+from ev3dev2.button import Button
+from ev3dev2.sensor import *
+from ev3dev2.sensor.lego import *
+from ev3dev2.sensor.virtual import *
+
+# Create the sensors and motors objects
+motorA = LargeMotor(OUTPUT_A)
+motorB = LargeMotor(OUTPUT_B)
+left_motor = motorA
+right_motor = motorB
+tank_drive = MoveTank(OUTPUT_A, OUTPUT_B)
+steering_drive = MoveSteering(OUTPUT_A, OUTPUT_B)
+
+spkr = Sound()
+btn = Button()
+radio = Radio()
+obtr = ObjectTracker()
+
+color_sensor_in1 = ColorSensor(INPUT_1)
+color_sensor_in2 = ColorSensor(INPUT_2)
+ultrasonic_sensor_in3 = UltrasonicSensor(INPUT_3)
+gyro_sensor_in4 = GyroSensor(INPUT_4)
+gps_sensor_in5 = GPSSensor(INPUT_5)
+
+motorC = LargeMotor(OUTPUT_C) # Magnet
+
+# Here is where your code starts
+
+score = None
+
+def Turn(degrees):
+    pv = gyro_sensor_in4.angle
+    sp = degrees + pv
+    for count in range (300):
+        pv = gyro_sensor_in4.angle
+        error = sp - pv
+        error = min(max(error, -100), 100)
+        tank_drive.on(error, (-1 * error))
+        
+        
+def esc():
+    tank_drive.on_for_seconds(20,20,0.1)
+    Turn(90)
+    tank_drive.on_for_seconds(20,20,0.1)
+    if color_sensor_in1.color == 1:
+        tank_drive.off(brake = True)
+    else:
+        Turn(180)
+        esc()
+        
+    
+def check_color():
+    score = 0
+    while True:
+        if color_sensor_in1.reflected_light_intensity >50 and color_sensor_in2.reflected_light_intensity >50:
+            tank_drive.on(30,30)
+        if color_sensor_in2.color == 5 or color_sensor_in2.color == 3 or color_sensor_in2.color == 4 or color_sensor_in2.color == 2:
+            score += 100
+            esc()
+        if color_sensor_in1.reflected_light_intensity > color_sensor_in2.reflected_light_intensity:
+            if color_sensor_in1.reflected_light_intensity == 0 and color_sensor_in1.reflected_light_intensity == 99:
+                Turn(90)
+            else:
+                while color_sensor_in1.reflected_light_intensity > color_sensor_in2.reflected_light_intensity:
+                    tank_drive.on(30,0)
+        elif color_sensor_in1.reflected_light_intensity < color_sensor_in2.reflected_light_intensity:
+            if color_sensor_in1.reflected_light_intensity == 99 and color_sensor_in1.reflected_light_intensity == 0:
+                Turn(-90)
+            else:
+                while color_sensor_in1.reflected_light_intensity < color_sensor_in2.reflected_light_intensity:
+                    tank_drive.on(0,30)
+check_color()
